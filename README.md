@@ -116,7 +116,7 @@ The project uses only the official GitHub REST API and respects its rate limits.
 metadata only (no issue or comment text, no usernames) and keeps a link to every issue on
 GitHub.
 
-Built with Python, FastAPI, PostgreSQL, SQLAlchemy, Alembic, Pydantic, httpx and pytest.
+Built with Python, FastAPI, PostgreSQL, SQLAlchemy, Alembic, Pydantic, httpx2 and pytest.
 
 ## License
 
