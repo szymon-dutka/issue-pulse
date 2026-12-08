@@ -36,3 +36,12 @@ def session_scope() -> Generator[Session]:
         raise
     finally:
         session.close()
+
+
+def get_session() -> Generator[Session]:
+    session = get_session_factory()()
+
+    try:
+        yield session
+    finally:
+        session.close()
