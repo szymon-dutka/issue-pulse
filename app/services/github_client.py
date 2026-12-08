@@ -1,7 +1,7 @@
 from collections.abc import Iterator
 from datetime import UTC, datetime
 
-import httpx
+import httpx2
 
 from app.core.config import Settings, get_settings
 from app.schemas.github import GitHubComment, GitHubIssue, GitHubRepository
@@ -10,7 +10,7 @@ from app.services.github_errors import GitHubAPIError, GitHubNotFound, RateLimit
 
 class GitHubClient:
     def __init__(
-        self, settings: Settings | None = None, transport: httpx.BaseTransport | None = None
+        self, settings: Settings | None = None, transport: httpx2.BaseTransport | None = None
     ):
         if settings is None:
             settings = get_settings()
@@ -22,7 +22,7 @@ class GitHubClient:
             "User-Agent": settings.github_user_agent,
         }
 
-        self._client = httpx.Client(
+        self._client = httpx2.Client(
             base_url=settings.github_api_url, headers=headers, timeout=30, transport=transport
         )
         self._min_remaining = settings.github_min_remaining_requests
@@ -32,7 +32,7 @@ class GitHubClient:
     def close(self):
         self._client.close()
 
-    def _get(self, path: str, params: dict | None = None) -> httpx.Response:
+    def _get(self, path: str, params: dict | None = None) -> httpx2.Response:
         if self._remaining is not None and self._remaining < self._min_remaining:
             raise RateLimitExceeded(self._reset_at)
 

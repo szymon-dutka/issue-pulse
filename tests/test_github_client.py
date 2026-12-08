@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-import httpx
+import httpx2
 import pytest
 
 from app.core.config import Settings
@@ -14,7 +14,7 @@ TEST_TOKEN = "test-token"
 def make_client():
     def _make(handler):
         settings = Settings(github_token=TEST_TOKEN, _env_file=None)
-        transport = httpx.MockTransport(handler)
+        transport = httpx2.MockTransport(handler)
 
         return GitHubClient(settings, transport=transport)
 
@@ -23,7 +23,7 @@ def make_client():
 
 def test_get_returns_response_on_success(make_client):
     def handler(request):
-        return httpx.Response(200, json={})
+        return httpx2.Response(200, json={})
 
     client = make_client(handler)
 
@@ -34,7 +34,7 @@ def test_get_returns_response_on_success(make_client):
 
 def test_get_raises_not_found_on_404(make_client):
     def handler(request):
-        return httpx.Response(404, json={})
+        return httpx2.Response(404, json={})
 
     client = make_client(handler)
 
@@ -48,7 +48,7 @@ def test_get_raises_not_found_on_404(make_client):
 )
 def test_get_raises_rate_limit_when_quota_exhausted(make_client, status_code):
     def handler(request):
-        return httpx.Response(
+        return httpx2.Response(
             status_code,
             json={},
             headers={"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "1700000000"},
@@ -68,7 +68,7 @@ def test_get_raises_rate_limit_when_quota_exhausted(make_client, status_code):
 )
 def test_get_raises_api_error_on_non_rate_limit_failure(make_client, status_code):
     def handler(request):
-        return httpx.Response(
+        return httpx2.Response(
             status_code,
             json={},
             headers={"X-RateLimit-Remaining": "4000"},
@@ -81,7 +81,7 @@ def test_get_raises_api_error_on_non_rate_limit_failure(make_client, status_code
 
 def test_get_stores_rate_limit_from_headers(make_client):
     def handler(request):
-        return httpx.Response(
+        return httpx2.Response(
             200,
             json={},
             headers={"X-RateLimit-Remaining": "4000", "X-RateLimit-Reset": "1700000000"},
@@ -100,7 +100,7 @@ def test_get_sends_auth_and_user_agent_headers(make_client):
 
     def handler(request):
         received.append(request)
-        return httpx.Response(
+        return httpx2.Response(
             200,
             json={},
         )
@@ -121,7 +121,7 @@ def test_get_blocks_request_when_remaining_below_threshold(make_client):
     def handler(request):
         calls.append(request)
 
-        return httpx.Response(
+        return httpx2.Response(
             200,
             json={},
             headers={"X-RateLimit-Remaining": "5", "X-RateLimit-Reset": "1700000000"},
@@ -163,7 +163,7 @@ def test_get_repository_returns_parsed_model(make_client, repo_data):
     def handler(request):
         received.append(request)
 
-        return httpx.Response(200, json=repo_data)
+        return httpx2.Response(200, json=repo_data)
 
     client = make_client(handler)
 
@@ -209,9 +209,9 @@ def test_fetch_issues_follows_pagination_and_skips_pull_requests(make_client):
         page_number = request.url.params.get("page")
 
         if page_number == "2":
-            return httpx.Response(200, json=[make_issue(3)])
+            return httpx2.Response(200, json=[make_issue(3)])
         else:
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json=[make_issue(1), make_issue(2, is_pr=True)],
                 headers={"Link": '<https://api.github.com/repos/o/r/issues?page=2>; rel="next"'},
@@ -230,7 +230,7 @@ def test_fetch_issues_sends_query_params(make_client):
     def handler(request):
         requests.append(request)
 
-        return httpx.Response(
+        return httpx2.Response(
             200,
             json=[],
         )
@@ -256,7 +256,7 @@ def test_get_ignores_rate_limit_state_of_search_resource(make_client):
         requests.append(request)
 
         if request.url.path == "/core":
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={},
                 headers={
@@ -266,7 +266,7 @@ def test_get_ignores_rate_limit_state_of_search_resource(make_client):
                 },
             )
         else:
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={},
                 headers={
@@ -291,7 +291,7 @@ def test_get_raises_rate_limit_for_search_resource(make_client):
     def handler(request):
         requests.append(request)
 
-        return httpx.Response(
+        return httpx2.Response(
             403,
             json={},
             headers={
@@ -345,9 +345,9 @@ def test_search_repositories_follows_pagination_and_respects_max_pages(
         page_number = request.url.params.get("page")
 
         if page_number == "2":
-            return httpx.Response(200, json={"items": [make_repo(2)]})
+            return httpx2.Response(200, json={"items": [make_repo(2)]})
         else:
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={"items": [make_repo(1)]},
                 headers={
@@ -369,7 +369,7 @@ def test_search_repositories_sends_query_params(make_client):
     def handler(request):
         requests.append(request)
 
-        return httpx.Response(
+        return httpx2.Response(
             200,
             json={"items": []},
         )
@@ -410,12 +410,12 @@ def test_fetch_issue_comments_follows_pagination(make_client):
         page_number = request.url.params.get("page")
 
         if page_number == "2":
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json=[make_comment(3, 7)],
             )
         else:
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json=[make_comment(1, 5), make_comment(2, 6)],
                 headers={
@@ -436,7 +436,7 @@ def test_fetch_issue_comments_sends_query_params(make_client):
     def handler(request):
         requests.append(request)
 
-        return httpx.Response(
+        return httpx2.Response(
             200,
             json=[],
         )
