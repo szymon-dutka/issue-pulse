@@ -5,8 +5,6 @@ issue and comment metadata from the GitHub REST API into PostgreSQL and computes
 repository, how quickly and how often maintainers reply to issues opened by outside
 contributors.
 
-The data pipeline and the metrics are done and tested. A JSON API and a simple web UI are next.
-
 ## What it measures
 
 For each repository I look at issues opened in the last 90 days by people outside the team,
@@ -49,19 +47,27 @@ python -m app.jobs.run_ingest
 The import job finds about 20 active repositories with `help wanted` issues and imports their
 issues and comments. The first import of a big repository can take a few minutes.
 
-To compute the metrics for one of them:
+Then start the API:
 
-```python
-from datetime import UTC, datetime
-
-from app.core.database import session_scope
-from app.services.metrics import get_repository_metrics
-
-with session_scope() as session:
-    print(get_repository_metrics(session, 123456789, datetime.now(UTC)))
+```bash
+uvicorn app.main:app --reload
 ```
 
-The repository id is `repository_gh_id` in the `repositories` table.
+Interactive docs are at http://127.0.0.1:8000/docs. The metrics for a repository are at
+`GET /api/repositories/{repository_gh_id}/metrics`, where the id is `repository_gh_id` from
+the `repositories` table:
+
+```json
+{
+    "median_response_hours": 1.11,
+    "responded_count": 42,
+    "sample_size": 86,
+    "pickup_rate": 0.51,
+    "pickup_sample_size": 59
+}
+```
+
+An unknown id returns 404.
 
 ## How it works
 
@@ -71,7 +77,7 @@ The repository id is `repository_gh_id` in the `repositories` table.
    from the last 90 days on the first run) and skips pull requests.
 3. Rows are upserted into PostgreSQL, so running the job again updates data instead of
    duplicating it.
-4. The metrics are computed with a single SQL query per repository.
+4. The metrics are computed with a single SQL query per repository and served by FastAPI.
 
 ## Decisions I made
 
@@ -87,8 +93,8 @@ The repository id is `repository_gh_id` in the `repositories` table.
 
 ## What's next
 
-A FastAPI endpoint for the metrics and a list of open, unassigned issues to pick up, then a
-simple web UI and deployment with a daily import.
+An endpoint with open, unassigned issues to pick up, then a simple web UI and deployment with
+a daily import.
 
 ## Contributing
 
@@ -110,7 +116,7 @@ The project uses only the official GitHub REST API and respects its rate limits.
 metadata only (no issue or comment text, no usernames) and keeps a link to every issue on
 GitHub.
 
-Built with Python, PostgreSQL, SQLAlchemy, Alembic, Pydantic, httpx and pytest.
+Built with Python, FastAPI, PostgreSQL, SQLAlchemy, Alembic, Pydantic, httpx and pytest.
 
 ## License
 
